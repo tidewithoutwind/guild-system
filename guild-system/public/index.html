@@ -27,8 +27,9 @@
         /* 50人账本矩阵 */
         .ledger-section { margin-top: 40px; }
         .ledger-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 5px; margin-top: 10px; }
-        .slot { border: 1px solid var(--border); padding: 8px; font-size: 0.8rem; text-align: center; background: #000; }
+        .slot { border: 1px solid var(--border); padding: 8px; font-size: 0.8rem; text-align: center; background: #000; transition: all 0.3s; }
         .slot.taken { background: rgba(0, 255, 0, 0.1); border-color: var(--fg); color: var(--fg); }
+        .slot.settled { background: rgba(255, 0, 85, 0.15); border-color: var(--alert); color: var(--alert); font-weight: bold; }
         .slot.empty { color: #444; }
 
         /* 强制审查弹窗 */
@@ -43,13 +44,14 @@
     <div class="card">
         <h1>>> 慈善家工会悬赏板</h1>
         <h2>代号：G-001 [额度: 50份]</h2>
+        <h2>总价: 500元</h2>
         
         <div class="video-placeholder">
             XXXXXXXXXXXXXXXX
         </div>
 
         <p><strong>目标：</strong>购2瓶水赠环卫工</p>
-        <p><strong>清算：</strong>垫付4元，凭证核验后打款5元 (劳务: 1元)</p>
+        <p><strong>结算：</strong>垫付4元，凭证核验后打款5元 (劳务: 1元)</p>
         
         <form id="quest-form">
             <input type="hidden" id="quest_id" value="G-001">
@@ -79,7 +81,7 @@
     <!-- 惩罚性时间摩擦弹窗 -->
     <div class="modal-overlay" id="modal">
         <div class="modal-box">
-            <h3>⚠️ 最终确认</h3>
+            <h3>⚠️最终确认</h3>
             <p>你是否已经完整观看了任务要求？</p>
             <div style="font-size: 2rem; margin: 20px 0; color: var(--fg);" id="countdown">10</div>
             <button type="button" id="btn-confirm" disabled>等待...</button>
@@ -127,7 +129,13 @@
             for (let i = 0; i < MAX_SLOTS; i++) {
                 const slot = document.createElement('div');
                 if (i < hunters.length) {
-                    slot.className = 'slot taken';
+                    const hunterStatus = hunters[i].status || 'PENDING';
+                    
+                    if (hunterStatus === 'SETTLED') {
+                        slot.className = 'slot settled';
+                    } else {
+                        slot.className = 'slot taken';
+                    }
                     slot.innerText = `[${i+1}] ${hunters[i].name}`;
                 } else {
                     slot.className = 'slot empty';
@@ -194,8 +202,8 @@
                 
                 if (res.ok) {
                     msgEl.style.color = "var(--fg)";
-                    msgEl.innerText = "锁定成功！请通过邮箱发送证明材料。账本已更新。";
-                    fetchLedger(); // 重新拉取渲染
+                    msgEl.innerText = "锁定成功！请通过邮箱发送证明材料。";
+                    fetchLedger(); // 重新渲染
                 } else {
                     msgEl.style.color = "var(--alert)";
                     msgEl.innerText = `拦截: ${resultText}`;

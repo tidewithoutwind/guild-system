@@ -24,7 +24,16 @@ export async function onRequestGet(context) {
             state = { hunters: [] }; // 初始空状态
         }
 
-        return new Response(JSON.stringify(state), {
+        // 防止前端泄露隐私
+        const publicState = {
+            hunters: state.hunters.map(h => ({
+                name: h.name,
+                timestamp: h.timestamp,
+                status: h.status || 'PENDING'
+            }))
+        };
+
+        return new Response(JSON.stringify(publicState), {
             headers: { 'Content-Type': 'application/json;charset=UTF-8' }
         });
     } catch (err) {
@@ -59,7 +68,7 @@ export async function onRequestPost(context) {
 
         // 2. 规则引擎：校验是否超卖（上限50人）
         if (state.hunters.length >= MAX_SLOTS) {
-            return new Response('名额已满。', { status: 403 });
+            return new Response('名额已满', { status: 403 });
         }
 
         // 3. 规则引擎：校验邮箱是否被注册过（防女巫攻击）
@@ -71,14 +80,15 @@ export async function onRequestPost(context) {
         // 4. 校验用户名是否重复（可选防御）
         const isNameExists = state.hunters.some(hunter => hunter.name === name);
         if (isNameExists) {
-            return new Response('该代号已被占用，请换一个。', { status: 403 });
+            return new Response('该代号已被占用', { status: 403 });
         }
 
         // 5. 数据组装与覆写
         state.hunters.push({
-            name: name.substring(0, 15), // 强制截断防恶意超长文本
+            name: name.substring(0, 15), // 防恶意超长文本
             email: email,
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            status: 'PENDING' // 初始状态：等待上传凭证与审核
         });
 
         // 将更新后的全量数组写回 Cloudflare KV
@@ -87,6 +97,6 @@ export async function onRequestPost(context) {
         return new Response('OK', { status: 200 });
 
     } catch (err) {
-        return new Response('嘿嘿，坏掉了。', { status: 500 });
+        return new Response('嘻嘻，崩溃了', { status: 500 });
     }
 }
